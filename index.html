@@ -35,11 +35,12 @@ input:not([type=checkbox]),select{width:100%;min-height:48px;border:1px solid va
 #sign{background:var(--sign);color:#fff;border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 #sign .a{display:flex;align-items:center;gap:14px;padding:12px 16px}
 #sign .a svg{width:64px;height:64px}
+#sIcon,#next span:first-child{flex:none}#sIcon svg{margin:0}#next{line-height:1.25}
 #sDist{display:block;font-size:36px;line-height:1.05;font-weight:750;font-variant-numeric:tabular-nums}
 #sText{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:20px;line-height:1.2}
 #lanes{display:flex;justify-content:center;gap:6px;background:var(--sign2);padding:8px}
 #lanes svg{width:32px;height:32px;opacity:.38}#lanes svg.y{opacity:1}
-#next{display:flex;align-items:center;gap:8px;background:var(--sign2);padding:8px 16px;font-size:16px}
+#next{display:flex;align-items:center;gap:10px;background:var(--sign2);padding:8px 16px;font-size:16px}
 /* botões flutuantes */
 #fabs{position:absolute;z-index:2;right:12px;bottom:calc(var(--sh) + 14px);display:grid;gap:10px}
 #fabs button{width:52px;height:52px;padding:0;border-radius:50%;background:var(--bg);box-shadow:var(--shadow);display:grid;place-items:center}
@@ -52,7 +53,7 @@ input:not([type=checkbox]),select{width:100%;min-height:48px;border:1px solid va
 #limit{width:44px;height:44px;border-radius:50%;background:#fff;color:#111;border:5px solid #cf2017;display:grid;place-items:center;font-size:17px;font-weight:750;margin-left:-8px;align-self:flex-start}
 /* painel de baixo */
 #sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:58%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -2px 14px #0003;padding:14px 16px calc(14px + var(--sb))}
-.typing #sheet{top:calc(76px + var(--st));max-height:none}.typing #fabs{display:none}
+.typing #sheet{top:calc(76px + var(--st));max-height:none}.typing #fabs,.typing .maplibregl-ctrl-bottom-left,.cfg .maplibregl-ctrl-bottom-left{display:none}
 .cfg #sheet{top:0;max-height:none;border-radius:0;padding-top:calc(20px + var(--st))}
 .row{display:flex;gap:8px;align-items:center}.row>.grow{flex:1}.row>button{padding:0 12px;white-space:nowrap}
 .list{list-style:none;margin:0;padding:0}
@@ -126,6 +127,7 @@ details{margin:4px 0 10px}summary{min-height:44px;display:flex;align-items:cente
     <ul id="steps" class="list" hidden></ul>
   </section>
   <section id="vDone" hidden><h2>Você chegou</h2><p id="doneName"></p><button class="main" id="bDone" style="width:100%">Concluir</button></section>
+  <p id="ver" class="small" style="margin-top:16px" hidden></p>
   <p id="msg" role="alert"></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -149,7 +151,7 @@ const msg=t=>$('msg').textContent=t||'';
 const show=v=>{
   view=v;for(const x of ['vSetup','vSearch','vCompare','vTrip','vDone'])$(x).hidden=x!==v;
   $('bar').hidden=v!=='vSearch';$('head').hidden=v!=='vCompare';$('sign').hidden=$('speed').hidden=$('bVoice').hidden=v!=='vTrip';
-  $('bAll').hidden=v!=='vTrip'&&v!=='vCompare';$('bTraf').hidden=v==='vTrip';$('bMe').hidden=v==='vTrip';$('bCenter').hidden=true;$('fabs').hidden=v==='vSetup';
+  $('ver').hidden=v!=='vSetup';$('bAll').hidden=v!=='vTrip'&&v!=='vCompare';$('bTraf').hidden=v==='vTrip';$('bMe').hidden=v==='vTrip';$('bCenter').hidden=true;$('fabs').hidden=v==='vSetup';
   document.body.classList.toggle('cfg',v==='vSetup');typing(false);$('sheet').scrollTop=0;msg();
 };
 const typing=on=>{document.body.classList.toggle('typing',on);$('bClose').hidden=!on;$('bCfg').hidden=on;if(!on)$('q').blur()};
@@ -518,6 +520,16 @@ $('bSave').onclick=()=>{
 for(const [b,n] of [['bClose','back'],['bBack','back'],['bFind','search'],['bCfg','gear'],['bMe','me'],['bTraf','traffic'],['bAll','all'],['bSteps','list']])$(b).append(icon(n));
 $('bCenter').append(icon('nav'),'Recentralizar');
 if(cfg.tom){tiles();home()}else setup();
+// Atualização automática: o iPhone guarda a página antiga, então o app confere se há versão nova
+const VERSION='5';$('ver').textContent='Versão '+VERSION;
+async function checkVersion(){
+  if(trip)return;
+  try{
+    const v=(await(await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
+    if(/^\d+$/.test(v)&&+v>+VERSION&&!trip&&sessionStorage.getItem('upd')!==v){sessionStorage.setItem('upd',v);location.replace(location.pathname+'?v='+v)}
+  }catch{}
+}
+checkVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
 if(noMap)msg('Este navegador não consegue desenhar o mapa. As rotas e os avisos funcionam mesmo assim.');
 }
 </script>
