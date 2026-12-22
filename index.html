@@ -9,44 +9,97 @@
 <meta name="apple-mobile-web-app-title" content="Melhor Rota">
 <meta name="theme-color" content="#0f5b3f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f5b3f'/%3E%3Cpath d='M20 50V34q0-8 8-8h16M36 16l10 10-10 10' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141a17);--ink:light-dark(#13201a,#eef4f0);--mute:light-dark(#56645d,#a3b2aa);--line:light-dark(#d9e0dc,#2f3a34);--soft:light-dark(#eef3f0,#1f2823);--sign:#0f5b3f;--alert:light-dark(#a3310f,#ffab8c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17201b);--ink:light-dark(#13201a,#eef4f0);--mute:light-dark(#56645d,#a3b2aa);--line:light-dark(#dfe5e2,#324039);--soft:light-dark(#eef3f0,#26322c);--sign:#0f5b3f;--sign2:#0a4530;--go:light-dark(#0f6b49,#3fbf8d);--alert:light-dark(#a3310f,#ffab8c);--sh:0px;--shadow:0 2px 12px #0004;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif;overflow:hidden}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--soft);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit}
-button{min-height:48px;border:0;border-radius:10px;padding:0 16px;background:var(--soft);font-weight:600;cursor:pointer}
-.row>button{padding:0 10px;white-space:nowrap}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4aa883;outline-offset:2px}
+button{min-height:48px;border:0;border-radius:24px;padding:0 18px;background:var(--soft);font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #4aa883;outline-offset:2px}
 button.main{background:var(--sign);color:#fff}
-input[type=text],input[type=password],input[type=search],input[type=number],select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
-#map{flex:1;min-height:0;background:var(--soft);z-index:0}
-#sign{background:var(--sign);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
-#sign b{display:block;font-size:34px;line-height:1.1}
-#sign span{font-size:20px;line-height:1.25;display:block}
-#sheet{max-height:62vh;overflow-y:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-.row{display:flex;gap:8px;align-items:center}.row>.grow{flex:1}
-.list{list-style:none;margin:10px 0 0;padding:0}
-.list button{width:100%;background:none;border-radius:0;border-top:1px solid var(--line);text-align:left;padding:10px 4px;font-weight:400}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+input:not([type=checkbox]),select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
+#map{position:absolute;inset:0}
+.maplibregl-ctrl-bottom-left{bottom:var(--sh)!important;z-index:1}
+.maplibregl-ctrl-attrib{font-size:11px;color:#333}
+/* topo */
+#top{position:absolute;z-index:3;left:10px;right:10px;top:calc(10px + var(--st))}
+#bar{display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:28px;box-shadow:var(--shadow);padding:4px}
+#bar input{flex:1;border:0;background:none;outline:0;font-size:18px}
+.ic{width:48px;padding:0;display:grid;place-items:center;background:none;flex:none}
+#head{display:flex;align-items:center;background:var(--bg);border-radius:20px;box-shadow:var(--shadow);padding:6px}
+#head div{flex:1;padding-right:12px}#head b,#head span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#head span{font-size:14px;color:var(--mute)}
+#sign{background:var(--sign);color:#fff;border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+#sign .a{display:flex;align-items:center;gap:14px;padding:12px 16px}
+#sign .a svg{width:64px;height:64px}
+#sDist{display:block;font-size:36px;line-height:1.05;font-weight:750;font-variant-numeric:tabular-nums}
+#sText{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:20px;line-height:1.2}
+#lanes{display:flex;justify-content:center;gap:6px;background:var(--sign2);padding:8px}
+#lanes svg{width:32px;height:32px;opacity:.38}#lanes svg.y{opacity:1}
+#next{display:flex;align-items:center;gap:8px;background:var(--sign2);padding:8px 16px;font-size:16px}
+/* botões flutuantes */
+#fabs{position:absolute;z-index:2;right:12px;bottom:calc(var(--sh) + 14px);display:grid;gap:10px}
+#fabs button{width:52px;height:52px;padding:0;border-radius:50%;background:var(--bg);box-shadow:var(--shadow);display:grid;place-items:center}
+#fabs button[aria-pressed=true]{color:var(--go)}
+#bCenter{position:absolute;z-index:2;left:12px;bottom:calc(var(--sh) + 34px);display:flex;align-items:center;gap:8px;background:var(--bg);box-shadow:var(--shadow);color:var(--go)}
+#speed{position:absolute;z-index:2;left:12px;bottom:calc(var(--sh) + 34px);display:flex;align-items:center}
+#speed>div{width:68px;height:68px;border-radius:50%;background:var(--bg);box-shadow:var(--shadow);display:grid;place-content:center;text-align:center;font-size:12px;line-height:1.1}
+#speed b{font-size:27px;line-height:1;display:block;font-variant-numeric:tabular-nums}
+#speed.over>div{background:#c3321a;color:#fff}
+#limit{width:44px;height:44px;border-radius:50%;background:#fff;color:#111;border:5px solid #cf2017;display:grid;place-items:center;font-size:17px;font-weight:750;margin-left:-8px;align-self:flex-start}
+/* painel de baixo */
+#sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;max-height:58%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -2px 14px #0003;padding:14px 16px calc(14px + var(--sb))}
+.typing #sheet{top:calc(76px + var(--st));max-height:none}.typing #fabs{display:none}
+.cfg #sheet{top:0;max-height:none;border-radius:0;padding-top:calc(20px + var(--st))}
+.row{display:flex;gap:8px;align-items:center}.row>.grow{flex:1}.row>button{padding:0 12px;white-space:nowrap}
+.list{list-style:none;margin:0;padding:0}
+.list button{width:100%;background:none;border-radius:12px;text-align:left;padding:10px 6px;font-weight:400;display:flex;gap:12px;align-items:center}
 .list strong{display:block}.small{font-size:14px;color:var(--mute)}
-.route{display:grid;grid-template-columns:86px 1fr;gap:2px 12px;align-items:center}
-.route .t{font-size:24px;font-weight:700;grid-row:span 2;white-space:nowrap}
-.list .best{background:var(--soft);border-radius:10px;padding-inline:10px;border-top-color:transparent}
-.on strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+#places svg{color:var(--mute)}
+.route .t{font-size:23px;font-weight:750;width:92px;white-space:nowrap;flex:none}
+.list .on{background:var(--soft);box-shadow:inset 0 0 0 2px var(--go)}
+.list .route{padding:10px 12px;margin-bottom:6px}
+.tag{color:var(--go);font-weight:650;font-size:14px;display:block}
 h1,h2{font-size:20px;margin:0 0 8px}p{margin:0 0 10px}
 label{display:block;margin:12px 0}label>span{display:block;font-weight:600;margin-bottom:4px}
 label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}label.chk input{width:22px;height:22px;accent-color:var(--sign)}label.chk span{margin:0;font-weight:400}
+details{margin:4px 0 10px}summary{min-height:44px;display:flex;align-items:center;color:var(--go);font-weight:600;cursor:pointer}
 #msg{color:var(--alert);margin:8px 0 0}#msg:empty{display:none}
-.trip{display:flex;gap:18px;align-items:baseline}.trip b{font-size:28px}
-.me{width:22px;height:22px;border-radius:50%;background:#1769e0;border:4px solid #fff;box-shadow:0 0 0 1px #0006}
-@media(min-width:900px){#sheet{max-height:50vh;width:100%;max-width:760px;margin:auto}}
+#tripbar{display:flex;align-items:center;gap:10px}
+#tripbar>div{flex:1;text-align:center}
+#tEta{display:block;font-size:30px;line-height:1.1;font-weight:750;color:var(--go);font-variant-numeric:tabular-nums}
+#tInfo{text-align:center;margin:6px 0 0}
+#bEnd{background:#c3321a;color:#fff}
+#steps{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+#steps li{display:flex;gap:14px;align-items:center;padding:10px 4px}
+/* no mapa */
+.puck{width:46px;height:46px}.puck svg{width:46px;height:46px;display:block;filter:drop-shadow(0 2px 3px #0006)}
+.pin svg{width:36px;height:44px;display:block;filter:drop-shadow(0 2px 3px #0006)}
+.bub{min-height:34px;padding:0 12px;border-radius:17px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow);font-size:15px;white-space:nowrap}
+.bub.on{background:#1769e0;color:#fff;z-index:2}
+@media(min-width:700px),(orientation:landscape) and (max-height:560px){
+#top{right:auto;width:min(380px,46vw)}
+#sheet{right:auto;width:min(400px,48vw);left:10px;border-radius:20px 20px 0 0;max-height:55%}
+.cfg #sheet{width:min(480px,100%)}
+#fabs{bottom:20px}.maplibregl-ctrl-bottom-left{left:min(420px,50vw)!important;bottom:0!important}
+#speed,#bCenter{left:calc(min(400px,48vw) + 24px);bottom:34px}
+#sign .a svg{width:52px;height:52px}#sDist{font-size:30px}#sText{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div id="sign" hidden aria-live="off"><b id="sDist"></b><span id="sText"></span></div>
 <div id="map"></div>
+<div id="top">
+  <form id="bar" hidden><button type="button" class="ic" id="bClose" aria-label="Fechar busca" hidden></button><input id="q" type="search" enterkeyhint="search" placeholder="Para onde vamos?" aria-label="Destino" autocomplete="off"><button class="ic" id="bFind" aria-label="Buscar"></button><button type="button" class="ic" id="bCfg" aria-label="Configuração"></button></form>
+  <div id="head" hidden><button class="ic" id="bBack" aria-label="Voltar"></button><div><b id="dName"></b><span>Saindo da sua localização</span></div></div>
+  <div id="sign" hidden><div class="a"><span id="sIcon"></span><div><b id="sDist"></b><span id="sText"></span></div></div><div id="lanes" hidden aria-hidden="true"></div><div id="next" hidden></div></div>
+</div>
+<div id="speed" hidden><div><b id="kmh">0</b>km/h</div><span id="limit" hidden></span></div>
+<button id="bCenter" hidden></button>
+<div id="fabs"><button id="bVoice" aria-label="Avisos por voz"></button><button id="bTraf" aria-label="Mostrar trânsito" aria-pressed="true"></button><button id="bAll" aria-label="Ver rota inteira"></button><button id="bMe" aria-label="Minha localização"></button></div>
 <main id="sheet">
   <section id="vSetup" hidden>
     <h1>Configuração</h1>
@@ -57,29 +110,25 @@ label.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}labe
     <label class="chk"><input id="oDirt" type="checkbox"><span>Evitar estrada de terra</span></label>
     <label class="chk"><input id="oVoice" type="checkbox"><span>Avisos por voz</span></label>
     <label><span>Trocar de rota durante a viagem se eu ganhar</span><select id="oGain"><option value="2">2 minutos ou mais</option><option value="3">3 minutos ou mais</option><option value="5">5 minutos ou mais</option><option value="10">10 minutos ou mais</option></select></label>
-    <button class="main" id="bSave">Salvar</button>
+    <div class="row"><button class="main grow" id="bSave">Salvar</button><button id="bCancel" class="grow">Voltar</button></div>
   </section>
-  <section id="vSearch" hidden>
-    <form id="fSearch" class="row"><input id="q" class="grow" type="search" placeholder="Para onde você vai?" aria-label="Destino" autocomplete="off"><button class="main">Buscar</button></form>
-    <ul id="places" class="list"></ul>
-    <button id="bCfg" style="margin-top:12px">Configuração</button>
-  </section>
+  <section id="vSearch" hidden><ul id="places" class="list"></ul></section>
   <section id="vCompare" hidden>
-    <h2 id="dName"></h2>
     <p id="why" class="small"></p>
     <ul id="routes" class="list"></ul>
-    <form id="fWaze" class="row" style="margin:12px 0"><input id="wMin" class="grow" type="number" inputmode="numeric" min="1" max="2000" placeholder="Minutos que o Waze deu" aria-label="Minutos que o Waze deu"><button>Comparar</button></form>
-    <button class="main" id="bGo" style="width:100%">Seguir esta rota</button>
-    <div class="row" style="margin-top:8px"><button id="bGmaps" class="grow">Google Maps</button><button id="bWaze" class="grow">Waze</button><button id="bBack" class="grow">Voltar</button></div>
+    <details id="cmp"><summary>Comparar com o Waze</summary><form id="fWaze" class="row"><input id="wMin" class="grow" type="number" inputmode="numeric" min="1" max="2000" placeholder="Minutos que o Waze deu" aria-label="Minutos que o Waze deu"><button>Comparar</button></form></details>
+    <button class="main" id="bGo" style="width:100%;font-size:18px;min-height:54px">Iniciar</button>
+    <div class="row" style="margin-top:8px"><button id="bGmaps" class="grow">Google Maps</button><button id="bWaze" class="grow">Waze</button></div>
   </section>
   <section id="vTrip" hidden>
-    <div class="trip"><b id="tEta"></b><span id="tRem"></span></div>
+    <div id="tripbar"><button class="ic" id="bSteps" aria-label="Próximas instruções" aria-expanded="false"></button><div><b id="tEta"></b><span id="tRem"></span></div><button id="bEnd">Sair</button></div>
     <p id="tInfo" class="small" aria-live="polite"></p>
-    <div class="row"><button id="bCenter" class="grow">Centralizar</button><button id="bEnd" class="grow">Encerrar</button></div>
+    <ul id="steps" class="list" hidden></ul>
   </section>
+  <section id="vDone" hidden><h2>Você chegou</h2><p id="doneName"></p><button class="main" id="bDone" style="width:100%">Concluir</button></section>
   <p id="msg" role="alert"></p>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -87,7 +136,7 @@ const TOM='https://api.tomtom.com', EVERY=120000, TIE=120; // recalcula a cada 2
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let cfg={tom:'',goo:'',toll:false,dirt:true,voice:true,gain:3,...load('cfg',{})};
-let me=null, dest=null, items=[], sel=0, trip=null, follow=true, lock=null, baseLayers=[], lines=[], meMark=null, destMark=null, ticket=0;
+let me=null, dest=null, items=[], sel=0, trip=null, follow=true, lock=null, meMark=null, destMark=null, ticket=0, view='', shown=[], shownOn=0, bubs=[], raster=false, traffic=load('traffic',true), heading=0, idle=0;
 
 /* ---------- utilidades ---------- */
 const rad=Math.PI/180;
@@ -97,7 +146,24 @@ const fKm=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1).re
 const clock=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const msg=t=>$('msg').textContent=t||'';
-const show=v=>{for(const x of ['vSetup','vSearch','vCompare','vTrip'])$(x).hidden=x!==v;$('sign').hidden=v!=='vTrip';msg();setTimeout(()=>map.invalidateSize(),0)};
+const show=v=>{
+  view=v;for(const x of ['vSetup','vSearch','vCompare','vTrip','vDone'])$(x).hidden=x!==v;
+  $('bar').hidden=v!=='vSearch';$('head').hidden=v!=='vCompare';$('sign').hidden=$('speed').hidden=$('bVoice').hidden=v!=='vTrip';
+  $('bAll').hidden=v!=='vTrip'&&v!=='vCompare';$('bTraf').hidden=v==='vTrip';$('bMe').hidden=v==='vTrip';$('bCenter').hidden=true;$('fabs').hidden=v==='vSetup';
+  document.body.classList.toggle('cfg',v==='vSetup');typing(false);$('sheet').scrollTop=0;msg();
+};
+const typing=on=>{document.body.classList.toggle('typing',on);$('bClose').hidden=!on;$('bCfg').hidden=on;if(!on)$('q').blur()};
+const angle=(a,b)=>(Math.atan2((b[1]-a[1])*Math.cos(a[0]*rad),b[0]-a[0])/rad+360)%360;
+// Ícones desenhados em uma grade de 24x24
+const P={straight:'M12 21V4M6 10l6-6 6 6',turn:'M7 21v-8a3 3 0 0 1 3-3h9M14 5l5 5-5 5',slight:'M10 21v-6l7-9M10 6h7v7',sharp:'M7 21V5l10 11M17 8v8H9',uturn:'M17 21V9a5 5 0 0 0-10 0v9M3 14l4 4 4-4',
+  round:'M10 21v-5M10 16a4 4 0 1 1 4-4h7M18 9l3 3-3 3',arrive:'M12 21s7-6.5 7-11.5a7 7 0 0 0-14 0C5 14.5 12 21 12 21zM12 9.500v.01',
+  back:'M19 12H5M11 6l-6 6 6 6',search:'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.500L20 20',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  me:'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 2v4M12 18v4M2 12h4M18 12h4',traffic:'M8 3h8v18H8zM12 7.500v.01M12 12v.01M12 16.500v.01',all:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',voice:'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6',mute:'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5',list:'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',nav:'M12 3l7 17-7-4-7 4z'};
+const icon=(n,flip)=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(v.namespaceURI,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','i');v.setAttribute('aria-hidden','true');p.setAttribute('d',P[n]);if(flip)p.setAttribute('transform','matrix(-1 0 0 1 24 0)');v.append(p);return v};
+function turnIcon(m=''){
+  const l=m.includes('LEFT');
+  return m.includes('ARRIVE')?icon('arrive'):m.includes('UTURN')||m==='ROUNDABOUT_BACK'?icon('uturn',false):m.includes('ROUNDABOUT')?icon(m.includes('CROSS')?'straight':'round',l):m.includes('SHARP')?icon('sharp',l):/KEEP|BEAR|SLIGHT|EXIT/.test(m)&&/LEFT|RIGHT/.test(m)?icon('slight',l):m==='TAKE_EXIT'?icon('slight'):/LEFT|RIGHT/.test(m)?icon('turn',l):icon('straight');
+}
 const say=t=>{if(!cfg.voice||!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';speechSynthesis.cancel();speechSynthesis.speak(u)};
 
 async function call(url,opt={},who='TomTom'){
@@ -106,34 +172,97 @@ async function call(url,opt={},who='TomTom'){
     const r=await fetch(url,{...opt,signal:c.signal});
     if(r.ok)return await r.json();
     const e=new Error(r.status===401||r.status===403?`O ${who} recusou a chave. Confira na Configuração.`:r.status===429?`Limite de consultas do ${who} atingido.`:`O ${who} respondeu com erro ${r.status}.`);
-    throw e;
+    e.status=r.status;throw e;
   }catch(e){throw e.name==='AbortError'||e instanceof TypeError?new Error(`Não consegui falar com o ${who}. Confira a internet.`):e}
   finally{clearTimeout(t)}
 }
 
 /* ---------- mapa ---------- */
-const map=L.map('map',{zoomControl:false}).setView([-15.8,-47.9],4);
 const dark=matchMedia('(prefers-color-scheme: dark)');
-function tiles(){
-  baseLayers.forEach(l=>l.remove());baseLayers=[];
+const blank=()=>({version:8,sources:{},layers:[{id:'fundo',type:'background',paint:{'background-color':dark.matches?'#26322c':'#e9efec'}}]});
+const map=new maplibregl.Map({container:'map',style:blank(),center:[-47.9,-15.8],zoom:3.5,maxPitch:65,attributionControl:false});
+map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'© TomTom'}),'bottom-left');
+map.touchZoomRotate.enable();
+function rasterStyle(){
+  const k=encodeURIComponent(cfg.tom),src=u=>({type:'raster',tileSize:256,maxzoom:20,tiles:[u]});
+  return{version:8,sources:{base:src(`${TOM}/map/1/tile/basic/${dark.matches?'night':'main'}/{z}/{x}/{y}.png?key=${k}`),flow:src(`${TOM}/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${k}`)},
+    layers:[...blank().layers,{id:'base',type:'raster',source:'base'},{id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':.75}}]};
+}
+async function tiles(){
   if(!cfg.tom)return;
-  const k=encodeURIComponent(cfg.tom);
-  baseLayers=[L.tileLayer(`${TOM}/map/1/tile/basic/${dark.matches?'night':'main'}/{z}/{x}/{y}.png?key=${k}`,{maxZoom:20,attribution:'© TomTom'}),
-    L.tileLayer(`${TOM}/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${k}`,{maxZoom:20,opacity:.75})];
-  baseLayers.forEach(l=>l.addTo(map));
+  if(!raster)try{
+    const m=dark.matches?'dark':'light',q=new URLSearchParams({key:cfg.tom,map:`2/basic_street-${m}`,traffic_flow:`2/flow_relative-${m}`});
+    map.setStyle(await call(`${TOM}/style/1/style/22.2.1-9?${q}`),{diff:false});return;
+  }catch{raster=true}
+  map.setStyle(rasterStyle(),{diff:false});
 }
+let denied=0;
+map.on('error',e=>{
+  const st=e.error?.status;if(st!==401&&st!==403)return;
+  if(!raster){raster=true;tiles()}
+  else if(++denied===3)msg('A TomTom recusou as imagens do mapa. Confira se Map Display e Traffic estão liberados na sua chave.');
+});
 dark.addEventListener('change',tiles);
-map.on('dragstart',()=>follow=false);
+const isFlow=l=>/flow|traffic/i.test(`${l.id} ${l.source||''}`);
+function setTraffic(){for(const l of map.getStyle()?.layers||[])if(isFlow(l))map.setLayoutProperty(l.id,'visibility',traffic&&view!=='vTrip'?'visible':'none');$('bTraf').setAttribute('aria-pressed',traffic)}
+const ll=p=>[p[1],p[0]], line=(pts,pr={})=>({type:'Feature',properties:pr,geometry:{type:'LineString',coordinates:pts.map(ll)}}), fc=f=>({type:'FeatureCollection',features:f});
+map.on('style.load',()=>{
+  const labels=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
+  const add=(id,w,color,extra={})=>{
+    const src=id.replace(/-.*/,'');if(!map.getSource(src))map.addSource(src,{type:'geojson',data:fc([])});
+    map.addLayer({id,type:'line',source:src,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':['interpolate',['linear'],['zoom'],10,w*.6,17,w*1.7],...extra}},labels);
+  };
+  add('ralt-b',9,'#5d6b64');add('ralt',6,'#a9b8b0');add('rota-b',11,'#0b429a');add('rota',7.5,'#2f80f5');add('rjam',7.5,['match',['get','k'],1,'#f0a11c',2,'#e5532d','#a3170b']);add('rturn',5,'#fff');
+  setTraffic();paint();
+});
+const setSrc=(id,f)=>map.getSource(id)?.setData(fc(f));
+function paint(){ // redesenha as rotas; na viagem, só o que falta percorrer
+  const r=shown[shownOn];
+  setSrc('ralt',shown.filter((x,i)=>x.pts&&i!==shownOn).map(x=>line(x.pts)));
+  if(!r?.pts){setSrc('rota',[]);setSrc('rjam',[]);setSrc('rturn',[]);return}
+  const from=trip?trip.seg:0,at=trip?.snap,cutTo=(a,b)=>{const p=r.pts.slice(Math.max(a,from+(at?1:0)),b+1);return at&&a<=from?[at,...p]:p};
+  setSrc('rota',[line(cutTo(0,r.pts.length-1))].filter(f=>f.geometry.coordinates.length>1));
+  setSrc('rjam',r.jams.filter(j=>j.b>from).map(j=>line(cutTo(j.a,j.b),{k:j.k})).filter(f=>f.geometry.coordinates.length>1));
+  const n=trip&&nextStep();setSrc('rturn',n&&n.i<r.pts.length-1?[line(along(r,r.cum[n.i]-22,r.cum[n.i]+22))]:[]);
+}
+function along(r,a,b){ // trecho da rota entre dois pontos medidos em metros
+  const at=m=>{let i=r.cum.findIndex(c=>c>=m);if(i<1)i=m<=0?1:r.pts.length-1;const t=Math.max(0,Math.min(1,(m-r.cum[i-1])/((r.cum[i]-r.cum[i-1])||1))),p=r.pts[i-1],q=r.pts[i];return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]};
+  return[at(a),...r.pts.filter((_,i)=>r.cum[i]>a&&r.cum[i]<b),at(b)];
+}
 function draw(list,on){
-  lines.forEach(l=>l.remove());lines=[];
-  const add=(r,o)=>lines.push(L.polyline(r.pts,o).addTo(map));
-  list.forEach((r,i)=>{if(r.pts&&i!==on)add(r,{color:'#6d7a73',weight:5,opacity:.65})});
-  const r=list[on];
-  if(r?.pts){add(r,{color:'#fff',weight:11});add(r,{color:'#1769e0',weight:7})}
+  shown=list;shownOn=on;paint();bubs.forEach(b=>b.remove());bubs=[];
+  if(trip||!list.length)return;
+  list.forEach((r,i)=>{if(!r.pts)return;
+    const o=list[i===0?1:0]?.pts||[],n=r.pts.length;let best=n>>1,far=-1; // o balão fica onde a rota mais se separa da outra
+    for(let k=1;k<8;k++){const p=r.pts[Math.floor(n*k/8)];let d=1e12;for(let j=0;j<o.length;j+=Math.ceil(o.length/60))d=Math.min(d,dist(p,o[j]));if(o.length&&d>far){far=d;best=Math.floor(n*k/8)}}
+    const b=el('button','bub'+(i===on?' on':''),fMin(r.sec));b.onclick=e=>{e.stopPropagation();sel=i;renderRoutes()};
+    bubs.push(new maplibregl.Marker({element:b}).setLngLat(ll(r.pts[best])).addTo(map))});
 }
-function putMe(p){
-  if(!meMark)meMark=L.marker(p,{icon:L.divIcon({className:'me',iconSize:[22,22]}),interactive:false}).addTo(map);else meMark.setLatLng(p);
+function shape(cls,html){const d=el('div',cls);d.innerHTML=html;return d}
+function putMe(p,h){
+  if(h!=null)heading=h;
+  if(!meMark)meMark=new maplibregl.Marker({element:shape('puck','<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="#fff"/><path d="M23 8l11 27-11-6-11 6z" fill="#1769e0"/></svg>'),rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(ll(p)).addTo(map);
+  meMark.setLngLat(ll(p)).setRotation(heading);
 }
+const narrow=()=>!matchMedia('(min-width:700px),(orientation:landscape) and (max-height:560px)').matches;
+const pads=()=>{const t=$('top').offsetHeight+30,b=$('sheet').offsetHeight+30;return narrow()?{top:t,bottom:b,left:40,right:70}:{top:40,bottom:40,left:$('sheet').offsetWidth+40,right:80}};
+const none={top:0,bottom:0,left:0,right:0};
+function flat(o={}){map.easeTo({pitch:0,bearing:0,padding:none,duration:600,...o})}
+function fitAll(){
+  const pts=shown.flatMap(r=>r.pts||[]);if(!pts.length)return;
+  const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend(ll(p)));
+  map.setPadding(none);const p=pads(),H=map.getContainer().clientHeight;if(p.top+p.bottom>H-80){p.top=60;p.bottom=Math.max(20,H-160)}
+  map.fitBounds(b,{padding:p,pitch:0,bearing:0,duration:600,maxZoom:17});
+}
+function drive(ms=1000){ // câmera de navegação: atrás do carro, girando com a rua
+  const v=trip.speed*3.6,H=map.getContainer().clientHeight,w=narrow();
+  map.easeTo({center:ll(trip.snap||me),bearing:heading,pitch:55,zoom:v>80?15.5:v>45?16.3:17.2,duration:ms,easing:t=>t,padding:w?{top:Math.round(H*.42),bottom:$('sheet').offsetHeight,left:0,right:0}:{top:Math.round(H*.4),bottom:0,left:$('sheet').offsetWidth,right:0}});
+}
+const unfollow=e=>{if(!trip||!e.originalEvent)return;follow=false;$('bCenter').hidden=false;$('speed').hidden=true;clearTimeout(idle);idle=setTimeout(recenter,15000)};
+for(const ev of ['dragstart','zoomstart','rotatestart','pitchstart'])map.on(ev,unfollow);
+map.on('resize',()=>setTimeout(()=>{if(trip&&follow)drive(0);else if(view==='vCompare')fitAll()},50));
+function recenter(){clearTimeout(idle);if(!trip)return;follow=true;$('bCenter').hidden=true;$('speed').hidden=false;drive(600)}
+new ResizeObserver(()=>document.documentElement.style.setProperty('--sh',(narrow()?$('sheet').offsetHeight:0)+'px')).observe($('sheet'));
 
 /* ---------- localização ---------- */
 const geoErr=e=>e.code===1?'Sem permissão de localização. Libere nas permissões do navegador.':'Não consegui sua localização. Tente em um lugar mais aberto.';
@@ -146,23 +275,32 @@ const locate=()=>new Promise((ok,no)=>{
 function parseTom(r){
   const pts=r.legs.flatMap(l=>l.points.map(p=>[p.latitude,p.longitude]));
   const cum=[0];for(let i=1;i<pts.length;i++)cum[i]=cum[i-1]+dist(pts[i-1],pts[i]);
-  const steps=(r.guidance?.instructions||[]).map(s=>({i:Math.min(s.pointIndex??0,pts.length-1),t:s.travelTimeInSeconds||0,text:s.message||s.street||'Siga em frente',p:[s.point.latitude,s.point.longitude]}));
+  const steps=(r.guidance?.instructions||[]).map(s=>({i:Math.min(s.pointIndex??0,pts.length-1),t:s.travelTimeInSeconds||0,text:s.message||s.street||'Siga em frente',man:s.maneuver||'',p:[s.point.latitude,s.point.longitude]}));
   const big={},ins=r.guidance?.instructions||[];
   ins.forEach((s,i)=>{const n=s.roadNumbers?.[0]||s.street,d=(ins[i+1]?.routeOffsetInMeters??r.summary.lengthInMeters)-s.routeOffsetInMeters;if(n)big[n]=(big[n]||0)+d});
   const via=Object.entries(big).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(' e ');
-  return{src:'TomTom',sec:r.summary.travelTimeInSeconds,m:r.summary.lengthInMeters,delay:r.summary.trafficDelayInSeconds||0,pts,cum,steps,via};
+  const sec=(r.sections||[]).map(x=>({t:String(x.sectionType).replace('_','').toUpperCase(),a:x.startPointIndex,b:x.endPointIndex,x}));
+  const jams=sec.filter(q=>q.t==='TRAFFIC'&&q.x.simpleCategory!=='OTHER').map(q=>({a:q.a,b:q.b,k:q.x.simpleCategory==='ROAD_CLOSURE'?3:Math.max(1,Math.min(3,q.x.magnitudeOfDelay||1))}));
+  const lanes=sec.filter(q=>q.t==='LANES'&&q.x.lanes?.length>1).map(q=>({a:q.a,b:q.b,l:q.x.lanes}));
+  const limits=sec.filter(q=>q.t==='SPEEDLIMIT'&&q.x.maxSpeedLimitInKmh).map(q=>({a:q.a,b:q.b,v:q.x.maxSpeedLimitInKmh}));
+  return{jams,lanes,limits,src:'TomTom',sec:r.summary.travelTimeInSeconds,m:r.summary.lengthInMeters,delay:r.summary.trafficDelayInSeconds||0,pts,cum,steps,via};
+}
+let extras=['traffic','lanes','speedLimit']; // se a API não aceitar algum, tenta com menos
+async function tomCall(url,opt){
+  for(;;)try{return await call(url(),opt)}catch(e){if(e.status!==400||!extras.length)throw e;extras=extras.length>1?['traffic']:[]}
 }
 function tomUrl(from,alts,extra={}){
   const q=new URLSearchParams({key:cfg.tom,traffic:'true',travelMode:'car',routeType:'fastest',maxAlternatives:alts,instructionsType:'text',language:'pt-BR',...extra});
   if(cfg.toll)q.append('avoid','tollRoads');
   if(cfg.dirt)q.append('avoid','unpavedRoads');
+  for(const t of extras)q.append('sectionType',t);
   return`${TOM}/routing/1/calculateRoute/${from.join(',')}:${dest.p.join(',')}/json?${q}`;
 }
-const tomRoutes=async from=>(await call(tomUrl(from,2))).routes.map(parseTom);
+const tomRoutes=async from=>(await tomCall(()=>tomUrl(from,2))).routes.map(parseTom);
 // Reavalia a rota atual com o trânsito de agora (1º item) e traz só alternativas melhores.
 async function tomRefresh(from,rest){
   const body=JSON.stringify({supportingPoints:[from,...rest].map(p=>({latitude:p[0],longitude:p[1]}))});
-  return(await call(tomUrl(from,2,{alternativeType:'betterRoute'}),{method:'POST',headers:{'Content-Type':'application/json'},body})).routes.map(parseTom);
+  return(await tomCall(()=>tomUrl(from,2,{alternativeType:'betterRoute'}),{method:'POST',headers:{'Content-Type':'application/json'},body})).routes.map(parseTom);
 }
 async function gooRoutes(from){
   const ll=p=>({location:{latLng:{latitude:p[0],longitude:p[1]}}});
@@ -181,15 +319,19 @@ function pickBest(l){
 /* ---------- busca ---------- */
 function listPlaces(l,head){
   $('places').replaceChildren(...(head&&l.length?[el('li','small',head)]:[]),...l.map(d=>{
-    const li=el('li'),b=el('button');b.append(el('strong','',d.name),el('span','small',d.sub));b.onclick=()=>compare(d);li.append(b);return li}));
+    const li=el('li'),b=el('button'),x=el('span');x.append(el('strong','',d.name),el('span','small',d.sub));b.append(icon(head?'clock':'arrive'),x);b.onclick=()=>compare(d);li.append(b);return li}));
 }
+const recents=()=>{const l=load('recent',[]);listPlaces(l,'Destinos recentes');if(!l.length)$('places').append(el('li','small','Busque um endereço ou lugar para começar.'))};
 function home(){
   ticket++;dest=null;items=[];draw([],0);destMark?.remove();destMark=null;$('q').value='';
-  show('vSearch');listPlaces(load('recent',[]),'Destinos recentes');
-  locate().then(p=>{if(!dest)map.setView(p,15)}).catch(e=>msg(e.message));
+  show('vSearch');recents();setTraffic();
+  if(me)flat({center:ll(me),zoom:15});
+  locate().then(p=>{if(!dest&&view==='vSearch')flat({center:ll(p),zoom:15})}).catch(e=>{if(view==='vSearch')msg(e.message)});
 }
-$('fSearch').onsubmit=async e=>{
-  e.preventDefault();const t=$('q').value.trim();if(!t)return;msg();listPlaces([]);$('places').append(el('li','small','Buscando…'));
+$('q').onfocus=()=>typing(true);
+$('bClose').onclick=()=>{typing(false);$('q').value='';msg();recents()};
+$('bar').onsubmit=async e=>{
+  e.preventDefault();const t=$('q').value.trim();if(!t)return;typing(true);$('q').blur();msg();listPlaces([]);$('places').append(el('li','small','Buscando…'));
   try{
     const q=new URLSearchParams({key:cfg.tom,language:'pt-BR',countrySet:'BR',limit:6});if(me){q.set('lat',me[0]);q.set('lon',me[1])}
     const j=await call(`${TOM}/search/2/search/${encodeURIComponent(t)}.json?${q}`);
@@ -202,8 +344,8 @@ $('fSearch').onsubmit=async e=>{
 async function compare(d){
   dest=d;items=[];sel=0;const my=++ticket;
   save('recent',[{name:d.name,sub:d.sub.replace(/ \([^)]*\)$/,''),p:d.p},...load('recent',[]).filter(x=>x.name!==d.name)].slice(0,6));
-  show('vCompare');$('dName').textContent=d.name;$('why').textContent='Comparando rotas…';$('routes').replaceChildren();$('bGo').hidden=true;$('wMin').value='';
-  destMark?.remove();destMark=L.circleMarker(d.p,{radius:9,color:'#fff',weight:3,fillColor:'#c2410c',fillOpacity:1}).addTo(map);
+  show('vCompare');$('dName').textContent=d.name;$('why').textContent='Comparando rotas…';$('routes').replaceChildren();$('bGo').hidden=true;$('cmp').hidden=true;$('cmp').open=false;$('wMin').value='';draw([],0);setTraffic();
+  destMark?.remove();destMark=new maplibregl.Marker({element:shape('pin','<svg viewBox="0 0 36 44"><path d="M18 42s15-14 15-25A15 15 0 0 0 3 17c0 11 15 25 15 25z" fill="#c3321a" stroke="#fff" stroke-width="3"/><circle cx="18" cy="17" r="5" fill="#fff"/></svg>'),anchor:'bottom'}).setLngLat(ll(d.p)).addTo(map);flat({center:ll(d.p),zoom:14});
   try{
     const from=await locate();
     const res=await Promise.allSettled([tomRoutes(from),cfg.goo?gooRoutes(from):[]]);
@@ -212,20 +354,22 @@ async function compare(d){
     msg(res.filter(r=>r.status==='rejected').map(r=>r.reason.message).join(' '));
     if(!items.length){$('why').textContent='';if(!$('msg').textContent)msg('Nenhuma rota encontrada.');return}
     sel=pickBest(items);renderRoutes();
-    const pts=items.flatMap(r=>r.pts||[]);map.invalidateSize({animate:false});if(pts.length)map.fitBounds(L.latLngBounds(pts),{padding:[24,24]});
+    requestAnimationFrame(fitAll);
   }catch(x){if(my===ticket){$('why').textContent='';msg(x.message)}}
 }
 function renderRoutes(){
   const b=pickBest(items),best=items[b],min=Math.min(...items.map(r=>r.sec));
-  $('why').textContent=best.sec===min?`Melhor agora: ${best.src}, ${fMin(best.sec)}. Chegada às ${clock(Date.now()+best.sec*1000)}.`:`Melhor agora: ${best.src}, ${fMin(best.sec)}. Quase o mesmo tempo da mais rápida, e mais curta.`;
+  $('why').textContent=best.sec===min?`Saindo agora, você chega às ${clock(Date.now()+best.sec*1000)}.`:`Chegada às ${clock(Date.now()+best.sec*1000)}. A recomendada leva quase o mesmo tempo da mais rápida e é mais curta.`;
   const order=items.map((r,i)=>i).sort((x,y)=>(y===b)-(x===b)||items[x].sec-items[y].sec);
   $('routes').replaceChildren(...order.map(i=>{
-    const r=items[i],li=el('li'),bt=el('button',`route${i===b?' best':''}${i===sel?' on':''}`);
+    const r=items[i],li=el('li'),bt=el('button',`route${i===sel?' on':''}`),x=el('span');
     bt.setAttribute('aria-pressed',i===sel);
-    bt.append(el('span','t',fMin(r.sec)),el('strong','',r.src+(r.via?`: ${r.via}`:'')),el('span','small',[r.m!=null&&fKm(r.m),r.delay>=60&&`${fMin(r.delay)} a mais pelo trânsito`].filter(Boolean).join(', ')||'Tempo informado por você'));
+    if(i===b)x.append(el('span','tag','Recomendada'));
+    x.append(el('strong','',(r.src==='TomTom'?'':r.src+(r.via?': ':''))+(r.via||(r.src==='TomTom'?'Rota':''))),el('span','small',[r.m!=null&&fKm(r.m),r.delay>=60&&`${fMin(r.delay)} a mais pelo trânsito`].filter(Boolean).join(', ')||'Tempo informado por você'));
+    bt.append(el('span','t',fMin(r.sec)),x);
     bt.onclick=()=>{sel=i;renderRoutes()};li.append(bt);return li}));
-  const s=items[sel];$('bGo').hidden=false;
-  $('bGo').textContent=s.src==='TomTom'?'Seguir esta rota':`Abrir no ${s.src==='Google'?'Google Maps':'Waze'}`;
+  const s=items[sel];$('bGo').hidden=$('cmp').hidden=false;
+  $('bGo').textContent=s.src==='TomTom'?'Iniciar':`Abrir no ${s.src==='Google'?'Google Maps':'Waze'}`;
   draw(items,sel);
 }
 $('fWaze').onsubmit=e=>{e.preventDefault();const m=+$('wMin').value;if(!(m>0)||!items.length)return;items=items.filter(r=>r.src!=='Waze');items.push({src:'Waze',sec:m*60});sel=pickBest(items);renderRoutes()};
@@ -239,28 +383,29 @@ $('bGo').onclick=()=>{const r=items[sel];r.src==='TomTom'?start(r):r.src==='Goog
 async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{lock=null}}
 function start(r){
   trip={r,seg:0,done:0,said:new Set(),off:0,busy:false,at:Date.now(),speed:0,note:'',ended:false};
-  follow=true;show('vTrip');draw([r],0);wake();say('Rota iniciada. '+(r.steps[0]?.text||''));
+  follow=true;show('vTrip');draw([r],0);setTraffic();openSteps(false);voiceBtn();wake();say('Rota iniciada. '+(r.steps[0]?.text||''));
   trip.watch=navigator.geolocation.watchPosition(onPos,e=>msg(geoErr(e)),{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
   trip.timer=setInterval(()=>{if(trip&&Date.now()-trip.at>=EVERY)refresh()},5000);
-  if(me){map.setView(me,17);update()}
+  if(me){update();if(trip)drive(1200)}
 }
-function stop(){if(!trip)return;navigator.geolocation.clearWatch(trip.watch);clearInterval(trip.timer);lock?.release?.();lock=null;trip=null;'speechSynthesis'in window&&speechSynthesis.cancel()}
+function stop(){if(!trip)return;navigator.geolocation.clearWatch(trip.watch);clearInterval(trip.timer);clearTimeout(idle);lock?.release?.();lock=null;trip=null;'speechSynthesis'in window&&speechSynthesis.cancel()}
 // Projeta a posição na rota: devolve segmento, metros percorridos e distância até a linha.
 function project(r,p,a,b){
   let best={d:1e12,seg:a,done:r.cum[a]||0};const k=Math.cos(p[0]*rad),R=6371000*rad;
   for(let i=a;i<Math.min(b,r.pts.length-1);i++){
     const ax=(r.pts[i][1]-p[1])*k*R,ay=(r.pts[i][0]-p[0])*R,bx=(r.pts[i+1][1]-p[1])*k*R,by=(r.pts[i+1][0]-p[0])*R,dx=bx-ax,dy=by-ay,q=dx*dx+dy*dy;
     const t=q?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/q)):0,d=Math.hypot(ax+t*dx,ay+t*dy);
-    if(d<best.d)best={d,seg:i,done:r.cum[i]+t*(r.cum[i+1]-r.cum[i])};
+    if(d<best.d)best={d,seg:i,p:[r.pts[i][0]+t*(r.pts[i+1][0]-r.pts[i][0]),r.pts[i][1]+t*(r.pts[i+1][1]-r.pts[i][1])],done:r.cum[i]+t*(r.cum[i+1]-r.cum[i])};
   }
   return best;
 }
 function onPos(g){
   if(!trip)return;msg();
-  me=[g.coords.latitude,g.coords.longitude];trip.speed=g.coords.speed||0;trip.acc=g.coords.accuracy||0;putMe(me);
-  if(follow)map.setView(me,Math.max(map.getZoom(),16),{animate:true});
+  me=[g.coords.latitude,g.coords.longitude];trip.speed=g.coords.speed||0;trip.acc=g.coords.accuracy||0;trip.gh=g.coords.heading;
   update(true);
+  if(trip&&follow)drive();
 }
+const nextStep=()=>trip.r.steps.find(s=>trip.r.cum[s.i]>trip.done+8);
 function timeLeft(){ // interpola o tempo entre as instruções
   const {r,done}=trip,s=[{m:0,t:0},...r.steps.map(x=>({m:r.cum[x.i],t:x.t})),{m:r.cum.at(-1),t:r.sec}];
   for(let i=1;i<s.length;i++)if(done<s[i].m){const a=s[i-1],b=s[i];return r.sec-(a.t+(b.t-a.t)*(done-a.m)/((b.m-a.m)||1))}
@@ -270,14 +415,26 @@ function update(fix){
   const r=trip.r;let q=project(r,me,Math.max(0,trip.seg-3),trip.seg+300);
   const lim=Math.max(50,Math.min(trip.acc||0,100)*1.5);
   if(q.d>lim)q=project(r,me,trip.seg,r.pts.length);
-  if(q.d<=lim){trip.seg=q.seg;trip.done=q.done;trip.off=0}
+  if(q.d<=lim){
+    trip.seg=q.seg;trip.done=q.done;trip.off=0;trip.snap=q.p;
+    const [a,b]=along(r,q.done,q.done+15).filter((_,i,l)=>i===0||i===l.length-1);if(dist(a,b)>2)heading=angle(a,b);
+  }else{trip.snap=null;if(trip.gh>=0&&trip.speed>1)heading=trip.gh}
+  putMe(trip.snap||me);paint();
+  const kmh=Math.round(trip.speed*3.6),lm=trip.off?null:r.limits.find(x=>x.a<=trip.seg&&x.b>trip.seg)?.v;
+  $('kmh').textContent=kmh;$('limit').hidden=!lm;$('limit').textContent=lm||'';$('speed').classList.toggle('over',!!lm&&kmh>lm);
+  if(trip.off===0&&q.d<=lim){}
   else if(fix&&++trip.off>=3&&!trip.busy&&Date.now()-(trip.re||0)>10000)return refresh(true);
   const total=r.cum.at(-1),left=total-trip.done;
   if(left<40&&trip.off===0){arrive();return}
-  const n=r.steps.find(s=>r.cum[s.i]>trip.done+8);
+  const n=nextStep();
   const d=n?r.cum[n.i]-trip.done:left;
   $('sDist').textContent=fKm(d);$('sText').textContent=n?n.text:'Siga até o destino';
-  const sec=timeLeft();$('tEta').textContent=clock(Date.now()+sec*1000);$('tRem').textContent=`${fMin(sec)}, ${fKm(left)}`;
+  $('sIcon').replaceChildren(n?turnIcon(n.man):icon('straight'));
+  const af=n&&r.steps[r.steps.indexOf(n)+1],soon=af&&d<800&&r.cum[af.i]-r.cum[n.i]<300;$('next').hidden=!soon;if(soon)$('next').replaceChildren(el('span','','Depois'),turnIcon(af.man),el('span','',af.text));
+  const la=n&&d<600&&r.lanes.find(x=>x.b>=trip.seg&&x.a<=n.i&&r.cum[x.b]>=r.cum[n.i]-400);$('lanes').hidden=!la;
+  if(la)$('lanes').replaceChildren(...la.l.map(x=>{const dir=x.follow||x.directions?.[0]||'STRAIGHT',v=turnIcon(dir.replace('U_TURN','UTURN'));if(x.follow)v.classList.add('y');return v}));
+  if(!$('steps').hidden)listSteps();
+  const sec=timeLeft();$('tEta').textContent=clock(Date.now()+sec*1000);$('tRem').textContent=`${fMin(sec)}  ·  ${fKm(left)}`;
   if(n&&trip.off===0){
     const id=n.p.map(x=>x.toFixed(4)).join(),near=Math.max(50,trip.speed*7),far=Math.max(200,trip.speed*25);
     if(d<=near&&!trip.said.has(id+'n')){trip.said.add(id+'n').add(id+'f');say(n.text)}
@@ -286,10 +443,15 @@ function update(fix){
   info();
 }
 function info(t){if(t!=null)trip.note=t;$('tInfo').textContent=`${trip.note?trip.note+' ':''}Trânsito conferido às ${clock(trip.at)}.`}
-function use(r){Object.assign(trip,{r,seg:0,done:0,off:0});draw([r],0)}
+function use(r){Object.assign(trip,{r,seg:0,done:0,off:0,snap:null});draw([r],0)}
+function listSteps(){
+  const r=trip.r;$('steps').replaceChildren(...r.steps.filter(s=>r.cum[s.i]>trip.done+8).slice(0,40).map(s=>{const li=el('li'),x=el('span');x.append(el('strong','',s.text),el('span','small','em '+fKm(r.cum[s.i]-trip.done)));li.append(turnIcon(s.man),x);return li}));
+}
+function openSteps(on){$('steps').hidden=!on;$('bSteps').setAttribute('aria-expanded',on);if(on)listSteps()}
+function voiceBtn(){$('bVoice').replaceChildren(icon(cfg.voice?'voice':'mute'));$('bVoice').setAttribute('aria-pressed',cfg.voice)}
 async function refresh(lost){
   const t=trip;if(!t||t.busy||!me||t.ended)return;t.busy=true;t.re=Date.now();
-  if(lost){$('sDist').textContent='Recalculando';$('sText').textContent='Você saiu da rota'}
+  if(lost){$('sDist').textContent='Recalculando';$('sIcon').replaceChildren(icon('uturn'));$('next').hidden=$('lanes').hidden=true;$('sText').textContent='Você saiu da rota'}
   try{
     let l,note='';
     if(lost)l=await tomRoutes(me);
@@ -316,22 +478,29 @@ async function refresh(lost){
   finally{t.busy=false}
 }
 function arrive(){
-  trip.ended=true;stop();home();say('Você chegou ao destino.');msg('Você chegou ao destino.');
+  trip.ended=true;stop();say('Você chegou ao destino.');draw([],0);show('vDone');$('doneName').textContent=dest.name;setTraffic();flat({center:ll(me),zoom:16.5});
 }
-$('bCenter').onclick=()=>{follow=true;if(me)map.setView(me,17)};
+$('bCenter').onclick=recenter;$('bDone').onclick=home;
+$('bAll').onclick=()=>{if(trip)unfollow({originalEvent:1});fitAll()};
+$('bMe').onclick=()=>{msg();locate().then(p=>flat({center:ll(p),zoom:16})).catch(e=>msg(e.message))};
+$('bTraf').onclick=()=>{traffic=!traffic;save('traffic',traffic);setTraffic()};
+$('bVoice').onclick=()=>{cfg.voice=!cfg.voice;save('cfg',cfg);voiceBtn();if(cfg.voice)say('Voz ligada');else speechSynthesis?.cancel()};
+$('bSteps').onclick=()=>openSteps($('steps').hidden);
 $('bEnd').onclick=()=>{stop();home()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&trip){wake();if(Date.now()-trip.at>60000)refresh()}});
 
 /* ---------- configuração ---------- */
 function setup(){
-  $('kTom').value=cfg.tom;$('kGoo').value=cfg.goo;$('oToll').checked=cfg.toll;$('oDirt').checked=cfg.dirt;$('oVoice').checked=cfg.voice;$('oGain').value=cfg.gain;show('vSetup');
+  $('kTom').value=cfg.tom;$('kGoo').value=cfg.goo;$('oToll').checked=cfg.toll;$('oDirt').checked=cfg.dirt;$('oVoice').checked=cfg.voice;$('oGain').value=cfg.gain;$('bCancel').hidden=!cfg.tom;show('vSetup');
 }
-$('bCfg').onclick=setup;
+$('bCfg').onclick=setup;$('bCancel').onclick=home;
 $('bSave').onclick=()=>{
   if(!$('kTom').value.trim())return msg('Cole a chave da TomTom para continuar.');
   cfg={tom:$('kTom').value.trim(),goo:$('kGoo').value.trim(),toll:$('oToll').checked,dirt:$('oDirt').checked,voice:$('oVoice').checked,gain:+$('oGain').value};
-  save('cfg',cfg);tiles();home();
+  save('cfg',cfg);raster=false;denied=0;extras=['traffic','lanes','speedLimit'];tiles();home();
 };
+for(const [b,n] of [['bClose','back'],['bBack','back'],['bFind','search'],['bCfg','gear'],['bMe','me'],['bTraf','traffic'],['bAll','all'],['bSteps','list']])$(b).append(icon(n));
+$('bCenter').append(icon('nav'),'Recentralizar');
 if(cfg.tom){tiles();home()}else setup();
 }
 </script>
