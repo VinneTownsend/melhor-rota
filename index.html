@@ -180,9 +180,12 @@ async function call(url,opt={},who='TomTom'){
 /* ---------- mapa ---------- */
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const blank=()=>({version:8,sources:{},layers:[{id:'fundo',type:'background',paint:{'background-color':dark.matches?'#26322c':'#e9efec'}}]});
-const map=new maplibregl.Map({container:'map',style:blank(),center:[-47.9,-15.8],zoom:3.5,maxPitch:65,attributionControl:false});
+// Sem WebGL o mapa não abre; o resto (busca, rotas, instruções) segue funcionando.
+const stub=()=>{const f=()=>x,x=new Proxy(f,{get:(_,k)=>k==='getContainer'?()=>$('map'):k==='getStyle'||k==='getSource'?()=>null:f});return x};
+let map,noMap=false;
+try{map=new maplibregl.Map({container:'map',style:blank(),center:[-47.9,-15.8],zoom:3.5,maxPitch:65,attributionControl:false})}
+catch{noMap=true;map=stub();maplibregl.Marker=function(){return stub()}}
 map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'© TomTom'}),'bottom-left');
-map.touchZoomRotate.enable();
 function rasterStyle(){
   const k=encodeURIComponent(cfg.tom),src=u=>({type:'raster',tileSize:256,maxzoom:20,tiles:[u]});
   return{version:8,sources:{base:src(`${TOM}/map/1/tile/basic/${dark.matches?'night':'main'}/{z}/{x}/{y}.png?key=${k}`),flow:src(`${TOM}/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${k}`)},
@@ -502,6 +505,7 @@ $('bSave').onclick=()=>{
 for(const [b,n] of [['bClose','back'],['bBack','back'],['bFind','search'],['bCfg','gear'],['bMe','me'],['bTraf','traffic'],['bAll','all'],['bSteps','list']])$(b).append(icon(n));
 $('bCenter').append(icon('nav'),'Recentralizar');
 if(cfg.tom){tiles();home()}else setup();
+if(noMap)msg('Este navegador não consegue desenhar o mapa. As rotas e os avisos funcionam mesmo assim.');
 }
 </script>
 </body>
