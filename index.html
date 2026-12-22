@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f5b3f'/%3E%3Cpath d='M20 50V34q0-8 8-8h16M36 16l10 10-10 10' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17201b);--ink:light-dark(#13201a,#eef4f0);--mute:light-dark(#56645d,#a3b2aa);--line:light-dark(#dfe5e2,#324039);--soft:light-dark(#eef3f0,#26322c);--sign:#0f5b3f;--sign2:#0a4530;--go:light-dark(#0f6b49,#3fbf8d);--alert:light-dark(#a3310f,#ffab8c);--sh:0px;--shadow:0 2px 12px #0004;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161d23);--ink:light-dark(#13201a,#eef4f0);--mute:light-dark(#56645d,#a3b2aa);--line:light-dark(#dfe5e2,#35424d);--soft:light-dark(#eef3f0,#27323c);--sign:#0f5b3f;--sign2:#0a4530;--go:light-dark(#0f6b49,#3fbf8d);--alert:light-dark(#a3310f,#ffab8c);--sh:0px;--shadow:0 2px 12px #0004;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--soft);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -24,7 +24,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stro
 input:not([type=checkbox]),select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg)}
 #map{position:absolute;inset:0}
 .maplibregl-ctrl-bottom-left{bottom:var(--sh)!important;z-index:1}
-.maplibregl-ctrl-attrib{font-size:11px;color:#333}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl{max-width:calc(100vw - 80px)}.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{font-size:10px!important;line-height:1.3;color:var(--mute)!important}.maplibregl-ctrl-attrib.maplibregl-ctrl-attrib{background:light-dark(#ffffffb0,#161d23b0)}
 /* topo */
 #top{position:absolute;z-index:3;left:10px;right:10px;top:calc(10px + var(--st))}
 #bar{display:flex;align-items:center;gap:4px;background:var(--bg);border-radius:28px;box-shadow:var(--shadow);padding:4px}
@@ -179,44 +179,56 @@ async function call(url,opt={},who='TomTom'){
 
 /* ---------- mapa ---------- */
 const dark=matchMedia('(prefers-color-scheme: dark)');
-const blank=()=>({version:8,sources:{},layers:[{id:'fundo',type:'background',paint:{'background-color':dark.matches?'#26322c':'#e9efec'}}]});
+const blank=()=>({version:8,sources:{},layers:[{id:'fundo',type:'background',paint:{'background-color':dark.matches?'#202a33':'#eef0ea'}}]});
 // Sem WebGL o mapa não abre; o resto (busca, rotas, instruções) segue funcionando.
 const stub=()=>{const f=()=>x,x=new Proxy(f,{get:(_,k)=>k==='getContainer'?()=>$('map'):k==='getStyle'||k==='getSource'?()=>null:f});return x};
-let map,noMap=false;
-try{map=new maplibregl.Map({container:'map',style:blank(),center:[-47.9,-15.8],zoom:3.5,maxPitch:65,attributionControl:false})}
+let map,noMap=false;const pos=load('pos',null); // abre já na última posição conhecida
+try{map=new maplibregl.Map({container:'map',style:blank(),center:pos?[pos[1],pos[0]]:[-47.9,-15.8],zoom:pos?14:3.5,maxPitch:65,attributionControl:false})}
 catch{noMap=true;map=stub();maplibregl.Marker=function(){return stub()}}
 map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'© TomTom'}),'bottom-left');
-function rasterStyle(){
-  const k=encodeURIComponent(cfg.tom),src=u=>({type:'raster',tileSize:256,maxzoom:20,tiles:[u]});
-  return{version:8,sources:{base:src(`${TOM}/map/1/tile/basic/${dark.matches?'night':'main'}/{z}/{x}/{y}.png?key=${k}`),flow:src(`${TOM}/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${k}`)},
-    layers:[...blank().layers,{id:'base',type:'raster',source:'base'},{id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':.75}}]};
+const flowSrc=()=>({type:'raster',tileSize:256,maxzoom:20,attribution:'© TomTom',tiles:[`${TOM}/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(cfg.tom)}`]});
+// Mapa de ruas próprio para navegação, sobre dados do OpenStreetMap (OpenFreeMap)
+function streetStyle(){
+  const d=dark.matches,c=d?{land:'#202a33',green:'#20382f',water:'#173a55',build:'#2a3641',minor:'#465564',minorB:'#1a222a',main:'#64788c',mainB:'#1a222a',fast:'#a3803d',fastB:'#1a222a',text:'#dbe4ec',halo:'#1a222a',soft:'#9fb0bf'}
+    :{land:'#eef0ea',green:'#cde7c5',water:'#a5d2ee',build:'#dfe2da',minor:'#ffffff',minorB:'#cfd4cb',main:'#ffeeb5',mainB:'#dcc06f',fast:'#fbc462',fastB:'#cf9430',text:'#2b3a33',halo:'#ffffff',soft:'#5c6b64'};
+  const w=(...z)=>['interpolate',['exponential',1.5],['zoom'],...z],cls=(...k)=>['match',['get','class'],k,true,false];
+  const M=cls('minor','service','track','busway'),S=cls('secondary','tertiary','primary'),F=cls('motorway','trunk');
+  const road=(id,f,color,width,min)=>({id,type:'line',source:'ruas','source-layer':'transportation',minzoom:min,filter:f,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':width}});
+  const fill=(id,layer,color,f,min=0)=>({id,type:'fill',source:'ruas','source-layer':layer,minzoom:min,...(f?{filter:f}:{}),paint:{'fill-color':color}});
+  const name=['coalesce',['get','name:pt'],['get','name']],B=['Noto Sans Bold'],R=['Noto Sans Regular'],tx={'text-color':c.text,'text-halo-color':c.halo,'text-halo-width':1.6};
+  const street=(id,f,min,size)=>({id,type:'symbol',source:'ruas','source-layer':'transportation_name',minzoom:min,filter:f,layout:{'symbol-placement':'line','text-field':name,'text-font':R,'text-size':size,'symbol-spacing':260},paint:tx});
+  return{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{ruas:{type:'vector',url:'https://tiles.openfreemap.org/planet'},flow:flowSrc()},layers:[
+    ...blank().layers,fill('mato','landcover',c.green,cls('wood','grass')),fill('parque','park',c.green),fill('agua','water',c.water),
+    {id:'rio',type:'line',source:'ruas','source-layer':'waterway',paint:{'line-color':c.water,'line-width':w(10,1,16,4)}},fill('predio','building',c.build,null,15),
+    road('menor-b',M,c.minorB,w(13,1.5,15,6,18,24),13),road('maior-b',S,c.mainB,w(9,1.5,13,5,15,10,18,32),9),road('rapida-b',F,c.fastB,w(6,1.5,13,7,15,13,18,38),6),
+    road('menor',M,c.minor,w(13,.8,15,4.5,18,21),13),road('maior',S,c.main,w(9,.8,13,3.6,15,8,18,28),9),road('rapida',F,c.fast,w(5,.8,13,5.2,15,10.5,18,34),5),
+    {id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':.8}},
+    street('nome-menor',M,15,w(15,12,18,16)),street('nome-maior',['any',S,F],12,w(12,12,18,18)),
+    {id:'bairro',type:'symbol',source:'ruas','source-layer':'place',minzoom:11,maxzoom:16,filter:cls('suburb','neighbourhood','quarter'),layout:{'text-field':name,'text-font':R,'text-size':13,'text-max-width':8},paint:{...tx,'text-color':c.soft}},
+    {id:'cidade',type:'symbol',source:'ruas','source-layer':'place',maxzoom:14,filter:cls('city','town','village'),layout:{'text-field':name,'text-font':B,'text-size':w(5,12,12,20),'text-max-width':8},paint:tx}]};
 }
-async function tiles(){
-  if(!cfg.tom)return;
-  if(!raster)try{
-    const m=dark.matches?'dark':'light',q=new URLSearchParams({key:cfg.tom,map:`2/basic_street-${m}`,traffic_flow:`2/flow_relative-${m}`});
-    map.setStyle(await call(`${TOM}/style/1/style/22.2.1-9?${q}`),{diff:false});return;
-  }catch{raster=true}
-  map.setStyle(rasterStyle(),{diff:false});
-}
-let denied=0;
-map.on('error',e=>{
-  const st=e.error?.status;if(st!==401&&st!==403)return;
-  if(!raster){raster=true;tiles()}
-  else if(++denied===3)msg('A TomTom recusou as imagens do mapa. Confira se Map Display e Traffic estão liberados na sua chave.');
+// Reserva: imagens prontas da TomTom
+const imageStyle=()=>({version:8,sources:{base:{type:'raster',tileSize:256,maxzoom:20,tiles:[`${TOM}/map/1/tile/basic/${dark.matches?'night':'main'}/{z}/{x}/{y}.png?key=${encodeURIComponent(cfg.tom)}`]},flow:flowSrc()},layers:[...blank().layers,{id:'base',type:'raster',source:'base'},{id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':.75}}]});
+function tiles(){if(cfg.tom)map.setStyle(raster?imageStyle():streetStyle(),{diff:false})}
+let failed=0,seen=false;
+map.on('error',e=>{ // só se a base nunca carregou (falta de sinal no caminho não conta), passa para a reserva; se nem ela vier, avisa
+  if(e.sourceId==='ruas'&&!raster&&!seen&&(++failed>=3||!map.getSource('ruas')?.tiles)){raster=true;failed=0;tiles()}
+  else if(e.sourceId==='base'&&++failed===4)msg('O mapa não carregou. Confira a internet e se Map Display está liberado na chave da TomTom.');
 });
+map.on('data',e=>{if(e.sourceId==='ruas'&&e.tile?.state==='loaded')seen=true});
 dark.addEventListener('change',tiles);
-const isFlow=l=>/flow|traffic/i.test(`${l.id} ${l.source||''}`);
+const isFlow=l=>l.id==='flow';
 function setTraffic(){for(const l of map.getStyle()?.layers||[])if(isFlow(l))map.setLayoutProperty(l.id,'visibility',traffic&&view!=='vTrip'?'visible':'none');$('bTraf').setAttribute('aria-pressed',traffic)}
 const ll=p=>[p[1],p[0]], line=(pts,pr={})=>({type:'Feature',properties:pr,geometry:{type:'LineString',coordinates:pts.map(ll)}}), fc=f=>({type:'FeatureCollection',features:f});
 map.on('style.load',()=>{
-  const labels=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
+  const labels=map.getStyle().layers.find(l=>l.id.startsWith('nome-'))?.id;
   const add=(id,w,color,extra={})=>{
     const src=id.replace(/-.*/,'');if(!map.getSource(src))map.addSource(src,{type:'geojson',data:fc([])});
     map.addLayer({id,type:'line',source:src,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':['interpolate',['linear'],['zoom'],10,w*.6,17,w*1.7],...extra}},labels);
   };
   add('ralt-b',9,'#5d6b64');add('ralt',6,'#a9b8b0');add('rota-b',11,'#0b429a');add('rota',7.5,'#2f80f5');add('rjam',7.5,['match',['get','k'],1,'#f0a11c',2,'#e5532d','#a3170b']);add('rturn',5,'#fff');
   setTraffic();paint();
+  if(trip){if(follow)drive(0)}else if(view==='vCompare'&&items.length)fitAll();else if(me)flat({center:ll(dest?.p||me),zoom:15.5,duration:0}); // recupera a câmera após trocar o mapa
 });
 const setSrc=(id,f)=>map.getSource(id)?.setData(fc(f));
 function paint(){ // redesenha as rotas; na viagem, só o que falta percorrer
@@ -265,13 +277,14 @@ const unfollow=e=>{if(!trip||!e.originalEvent)return;follow=false;$('bCenter').h
 for(const ev of ['dragstart','zoomstart','rotatestart','pitchstart'])map.on(ev,unfollow);
 map.on('resize',()=>setTimeout(()=>{if(trip&&follow)drive(0);else if(view==='vCompare')fitAll()},50));
 function recenter(){clearTimeout(idle);if(!trip)return;follow=true;$('bCenter').hidden=true;$('speed').hidden=false;drive(600)}
-new ResizeObserver(()=>document.documentElement.style.setProperty('--sh',(narrow()?$('sheet').offsetHeight:0)+'px')).observe($('sheet'));
+const lift=()=>document.documentElement.style.setProperty('--sh',(narrow()?$('sheet').offsetHeight:0)+'px');
+new ResizeObserver(lift).observe($('sheet'),{box:'border-box'});addEventListener('resize',lift);addEventListener('pageshow',lift);
 
 /* ---------- localização ---------- */
 const geoErr=e=>e.code===1?'Sem permissão de localização. Libere nas permissões do navegador.':'Não consegui sua localização. Tente em um lugar mais aberto.';
 const locate=()=>new Promise((ok,no)=>{
   if(!navigator.geolocation)return no(new Error('Este navegador não oferece localização.'));
-  navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];putMe(me);ok(me)},e=>no(new Error(geoErr(e))),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+  navigator.geolocation.getCurrentPosition(p=>{me=[p.coords.latitude,p.coords.longitude];save('pos',me);putMe(me);ok(me)},e=>no(new Error(geoErr(e))),{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
 });
 
 /* ---------- provedores de rota ---------- */
@@ -328,8 +341,8 @@ const recents=()=>{const l=load('recent',[]);listPlaces(l,'Destinos recentes');i
 function home(){
   ticket++;dest=null;items=[];draw([],0);destMark?.remove();destMark=null;$('q').value='';
   show('vSearch');recents();setTraffic();
-  if(me)flat({center:ll(me),zoom:15});
-  locate().then(p=>{if(!dest&&view==='vSearch')flat({center:ll(p),zoom:15})}).catch(e=>{if(view==='vSearch')msg(e.message)});
+  if(me)flat({center:ll(me),zoom:15.5});
+  locate().then(p=>{if(!dest&&view==='vSearch')flat({center:ll(p),zoom:15.5,duration:map.getZoom()<10?0:600})}).catch(e=>{if(view==='vSearch')msg(e.message)});
 }
 $('q').onfocus=()=>typing(true);
 $('bClose').onclick=()=>{typing(false);$('q').value='';msg();recents()};
@@ -500,7 +513,7 @@ $('bCfg').onclick=setup;$('bCancel').onclick=home;
 $('bSave').onclick=()=>{
   if(!$('kTom').value.trim())return msg('Cole a chave da TomTom para continuar.');
   cfg={tom:$('kTom').value.trim(),goo:$('kGoo').value.trim(),toll:$('oToll').checked,dirt:$('oDirt').checked,voice:$('oVoice').checked,gain:+$('oGain').value};
-  save('cfg',cfg);raster=false;denied=0;extras=['traffic','lanes','speedLimit'];tiles();home();
+  save('cfg',cfg);raster=false;failed=0;extras=['traffic','lanes','speedLimit'];tiles();home();
 };
 for(const [b,n] of [['bClose','back'],['bBack','back'],['bFind','search'],['bCfg','gear'],['bMe','me'],['bTraf','traffic'],['bAll','all'],['bSteps','list']])$(b).append(icon(n));
 $('bCenter').append(icon('nav'),'Recentralizar');
